@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>UNDERPOINT - Save Files</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  
+  <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-analytics-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-database-compat.js"></script>
+
+  <style>
+    body {
+      background-color: black;
+      color: white;
+      font-family: 'Press Start 2P', monospace;
+      text-align: center;
+      padding: 30px;
+      animation: fadein 1s ease;
+      position: relative;
+      z-index: 0;
+    }
+
+    #intro-screen {
+      position: fixed;
+      width: 100%;
+      height: 100%;
+      background: black;
+      color: white;
+      font-size: 18px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 9999;
+      font-family: 'Press Start 2P', monospace;
+      transition: opacity 2s ease;
+    }
+
+    #dynamic-bg {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background-size: cover;
+      background-repeat: repeat;
+      opacity: 0;
+      z-index: -1;
+      transition: opacity 10s ease;
+    }
+
+    @keyframes fadein {
+      from {opacity: 0;}
+      to {opacity: 1;}
+    }
+
+    #version {
+      position: fixed;
+      top: 10px;
+      left: 10px;
+      font-size: 10px;
+      color: #ffcc00;
+      background-color: #111;
+      padding: 5px 10px;
+      border: 2px solid #ffcc00;
+      border-radius: 6px;
+      box-shadow: 2px 2px 0 #ffcc00;
+      z-index: 10;
+      opacity: 0.85;
+    }
+
+    /* CSS لعداد الزيارات */
+    #visit-counter {
+      position: fixed;
+      top: 10px;
+      right: 10px; /* لتظهر في الزاوية اليمنى العلوية */
+      font-size: 10px;
+      color: #00ffff; /* لون مميز للعداد */
+      background-color: #111;
+      padding: 5px 10px;
+      border: 2px solid #00ffff;
+      border-radius: 6px;
+      box-shadow: 2px 2px 0 #00ffff;
+      z-index: 10;
+      opacity: 0.85;
+    }
+
+    #mobile-warning {
+      display: none;
+      position: fixed;
+      top: 0; left: 0;
+      width: 100vw;
+      height: 100vh;
+      background-color: rgba(0, 0, 0, 0.95);
+      color: white;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 12px;
+      z-index: 999;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    #mobile-warning button {
+      margin-top: 20px;
+      padding: 10px 20px;
+      font-size: 10px;
+      font-family: 'Press Start 2P', monospace;
+      background-color: #ff0000;
+      color: white;
+      border: 2px solid white;
+      border-radius: 5px;
+      cursor: pointer;
+      box-shadow: 2px 2px 0 white;
+    }
+
+    #mobile-warning button:hover {
+      background-color: #cc0000;
+    }
+
+    @media only screen and (max-width: 768px) {
+      #mobile-warning {
+        display: flex;
+      }
+      body {
+        overflow: hidden;
+      }
+    }
+
+    img.logo {
+      width: 300px;
+      margin-bottom: 30px;
+      border: 4px solid white;
+    }
+
+    h1 {
+      font-size: 20px;
+      margin-bottom: 15px;
+    }
+
+    p.subtitle {
+      font-size: 12px;
+      margin-bottom: 20px;
+      color: #aaa;
+    }
+
+    .buttons {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 15px;
+    }
+
+    .download-btn {
+      padding: 15px 20px;
+      color: black;
+      text-decoration: none;
+      font-weight: bold;
+      border-radius: 5px;
+      display: inline-block;
+      font-size: 10px;
+      border: 2px solid white;
+      box-shadow: 2px 2px 0 white;
+      transition: transform 0.2s ease;
+      position: relative;
+    }
+
+    .download-btn::before {
+      content: "♥ ";
+      margin-right: 5px;
+    }
+
+    .download-btn:hover::after {
+      content: " ⚔️";
+      position: absolute;
+      right: -20px;
+      animation: floatSword 1s infinite ease-in-out;
+    }
+
+    @keyframes floatSword {
+      0% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+      100% { transform: translateY(0px); }
+    }
+
+    .red { background-color: #ff0000; }
+    .green { background-color: #00ff00; }
+    .blue { background-color: #0000ff; }
+    .orange { background-color: #ff9900; }
+    .purple { background-color: #cc00ff; }
+    .cyan { background-color: #00ffff; }
+    .yellow { background-color: #ffff00; }
+
+    .download-btn:hover {
+      animation: shake 0.5s infinite;
+    }
+
+    @keyframes shake {
+      0% { transform: translate(1px, 1px) rotate(0deg); }
+      20% { transform: translate(-1px, -2px) rotate(-1deg); }
+      40% { transform: translate(-3px, 0px) rotate(1deg); }
+      60% { transform: translate(3px, 2px) rotate(0deg); }
+      80% { transform: translate(1px, -1px) rotate(1deg); }
+      100% { transform: translate(-1px, 2px) rotate(-1deg); }
+    }
+
+    @media (max-width: 600px) {
+      .download-btn {
+        width: 80%;
+        font-size: 12px;
+      }
+    }
+
+    input[type="text"] {
+      padding: 12px;
+      font-size: 10px;
+      margin-bottom: 30px;
+      width: 70%;
+      max-width: 300px;
+      border: 2px solid #ffcc00;
+      background-color: #111;
+      color: white;
+      font-family: 'Press Start 2P', monospace;
+      text-align: center;
+      border-radius: 8px;
+      box-shadow: 2px 2px 0 #ffcc00;
+      transition: all 0.3s ease;
+    }
+
+    input[type="text"]:focus {
+      outline: none;
+      border-color: #00ffff;
+      box-shadow: 0 0 10px #00ffff;
+    }
+
+    #countdown {
+      font-size: 12px;
+      margin-top: 20px;
+      color: #888;
+    }
+
+    #music-toggle {
+      position: fixed;
+      bottom: 10px;
+      right: 10px;
+      z-index: 1000;
+      font-size: 12px;
+      padding: 10px;
+      border: 2px solid white;
+      background-color: black;
+      color: white;
+      font-family: 'Press Start 2P', monospace;
+      border-radius: 8px;
+      cursor: pointer;
+      box-shadow: 2px 2px 0 white;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="intro-screen">LOADING...</div>
+  <div id="version">Version: 0003</div>
+  <div id="visit-counter">Visits: Calculating...</div>
+
+  <div id="mobile-warning">
+    <p>This website is designed for Windows & MacBook</p>
+    <button onclick="document.getElementById('mobile-warning').style.display='none';document.body.style.overflow='auto';">Enter Anyway</button>
+  </div>
+
+  <div id="dynamic-bg"></div>
+
+  <img class="logo" src="https://i.postimg.cc/xCZjvKWw/undertale-toriel-sans-asgore-dreemurr-wallpaper.jpg" alt="Undertale Logo">
+
+  <h1>UNDERPOINT</h1>
+  <p class="subtitle">Choose your fight and download the save file instantly</p>
+  <p class="subtitle">How it works: 1-Download the file<br>2-Extract the file<br>3-Replace Undertale's save with it</p>
+
+  <input type="text" id="search" placeholder="Search Fights...">
+
+  <div class="buttons">
+    <a href="https://www.mediafire.com/file/2lw37uwv0xrdlun/Data_of_Sans%2527s_fight.rar/file" class="download-btn red" target="_blank" download>SANS FIGHT</a>
+    <a href="https://www.mediafire.com/file/md2fe7unc70wike/Data_of_Toriel%2527s_true_pacifist_fight.rar/file" class="download-btn orange" target="_blank" download>TORIEL FIGHT</a>
+    <a href="cs.html" class="download-btn blue">PAPYRUS FIGHT</a>
+    <a href="cs.html" class="download-btn yellow">METTATON FIGHT</a>
+    <a href="cs.html" class="download-btn green">UNDYNE THE UNDYING FIGHT</a>
+    <a href="cs.html" class="download-btn purple">MUFFET FIGHT</a>
+    <a href="cs.html" class="download-btn cyan">ASGORE FIGHT</a>
+  </div>
+
+  <h1>Updates: Sans is available now</h1>
+  <h1>Coming Soon: More fights, Comments, Special fights</h1>
+  <h2 id="countdown"></h2>
+
+  <button id="music-toggle">🔇</button>
+
+  <div style="margin-top: 80px;">
+    <h2>💬 Comments (Coming Soon)</h2>
+    <p style="color:gray; font-size: 12px;">You'll soon be able to leave your feedback here!</p>
+  </div>
+
+  <audio id="click-sound" src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_c0880dd3a1.mp3?filename=menu-click-110818.mp3"></audio>
+  <audio id="bgm" autoplay loop></audio>
+
+  <script>
+    // Firebase configuration (متاح بالفعل من الكود الخاص بك)
+    const firebaseConfig = {
+      apiKey: "AIzaSyDdLJq7F6r6O9XZTQTIpwdrLR0ZySLGQrY",
+      authDomain: "shkl-1db60.firebaseapp.com",
+      databaseURL: "https://shkl-1db60-default-rtdb.firebaseio.com",
+      projectId: "shkl-1db60",
+      storageBucket: "shkl-1db60.firebasestorage.app",
+      messagingSenderId: "83946018492",
+      appId: "1:83946018492:web:3cfa51fa2ddebee27de2b9",
+      measurementId: "G-PW83MCMQYK"
+    };
+
+    // Initialize Firebase (باستخدام Firebase Compat Library)
+    const app = firebase.initializeApp(firebaseConfig);
+    const analytics = firebase.analytics();
+    const database = firebase.database();
+    const visitsRef = database.ref('visits/count'); // مرجع لعدد الزيارات في قاعدة البيانات
+
+    // دالة لتحديث وزيادة عدد الزيارات
+    function updateVisitCounter() {
+      visitsRef.transaction((currentCount) => {
+        // إذا كان currentCount null، فهذا يعني أن العقدة غير موجودة، نبدأ من 0.
+        let newCount = (currentCount || 0) + 1;
+        return newCount;
+      }, (error, committed, snapshot) => {
+        if (error) {
+          console.error("خطأ في تحديث عداد الزيارات:", error);
+          document.getElementById('visit-counter').innerText = `Visits: Error`;
+        } else if (!committed) {
+          console.log("تم إلغاء العملية (عميل آخر قام بتحديث القيمة أولاً).");
+          // في هذه الحالة، سيتولى مستمع 'onValue' تحديث العرض.
+        } else {
+          // إذا تمت العملية بنجاح، يتم تحديث العرض بالقيمة الجديدة.
+          document.getElementById('visit-counter').innerText = `Visits: ${snapshot.val()}`;
+        }
+      });
+    }
+
+    // مستمع لتحديثات عدد الزيارات في الوقت الفعلي
+    // هذا يضمن أن يتم تحديث العداد المعروض على الصفحة إذا زاره مستخدم آخر.
+    visitsRef.on('value', (snapshot) => {
+      if (snapshot.exists()) {
+        document.getElementById('visit-counter').innerText = `Visits: ${snapshot.val()}`;
+      } else {
+        document.getElementById('visit-counter').innerText = `Visits: 0`; // إذا لم يكن هناك عداد بعد
+      }
+    });
+
+    // موسيقى عشوائية
+    const songs = [
+      "https://soundcloud.com/angrysausage/toby-fox-undertale-69",
+      "https://soundcloud.com/gallitos-figter/sans-an-enigmatic-encounter-phase-3",
+      "https://soundcloud.com/utlc/the-slaughter-continues",
+      "https://soundcloud.com/angrysausage/toby-fox-undertale-41",
+      "https://soundcloud.com/user-828307492/sets/undertale"
+    ];
+    const randomSong = songs[Math.floor(Math.random() * songs.length)];
+    const audioPlayer = document.getElementById("bgm");
+    audioPlayer.src = randomSong;
+    audioPlayer.volume = 0.4;
+
+    // زر تشغيل / إيقاف الموسيقى
+    const toggleBtn = document.getElementById('music-toggle');
+    toggleBtn.addEventListener('click', () => {
+      if (audioPlayer.paused) {
+        audioPlayer.play();
+        toggleBtn.innerText = "🔇";
+      } else {
+        audioPlayer.pause();
+        toggleBtn.innerText = "🔊";
+      }
+    });
+
+    // صوت الزر
+    const clickSound = document.getElementById("click-sound");
+    document.querySelectorAll('.download-btn').forEach(btn => {
+      btn.addEventListener('click', () => clickSound.play());
+    });
+
+    // البحث + كود سري
+    document.getElementById("search").addEventListener("input", function () {
+      const term = this.value.toLowerCase();
+      document.querySelectorAll(".download-btn").forEach(btn => {
+        btn.style.display = btn.textContent.toLowerCase().includes(term) ? "inline-block" : "none";
+      });
+
+      if (this.value.trim().toUpperCase() === "GASTER") {
+        alert("👻 Secret Fight Unlocked! (Coming Soon)");
+      }
+    });
+
+    // العد التنازلي
+    const countdownElement = document.getElementById("countdown");
+    const targetDate = new Date("2025-07-25T00:00:00").getTime();
+    setInterval(() => {
+      const now = new Date().getTime();
+      const distance = targetDate - now;
+      if (distance < 0) {
+        countdownElement.innerText = "Toriel is here now in True Pacifist Route!";
+        return;
+      }
+      const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+      const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+      countdownElement.innerText = `New fights in: ${days}d ${hours}h`;
+    }, 1000);
+
+    // خلفيات متغيرة
+    const bgImages = [
+      "https://i.postimg.cc/65Tk9R6b/R.jpg",
+      "https://tse3.mm.bing.net/th/id/OIP.tYYRCZHNSNNMdvqjN7F9LwHaEK?rs=1&pid=ImgDetMain&o=7&rm=3",
+      "https://i.redd.it/ax0tph8vnlv61.jpg",
+      "https://orig00.deviantart.net/a7da/f/2016/017/b/b/untitled_drawing_by_neonbluefaith-d9oanlo.png"
+    ];
+    let currentBgIndex = Math.floor(Math.random() * bgImages.length);
+    const bgDiv = document.getElementById("dynamic-bg");
+
+    function changeBackground() {
+      bgDiv.style.opacity = 0;
+      setTimeout(() => {
+        currentBgIndex = (currentBgIndex + 1) % bgImages.length;
+        bgDiv.style.backgroundImage = `url('${bgImages[currentBgIndex]}')`;
+        bgDiv.style.opacity = 0.08;
+      }, 10000);
+    }
+
+    bgDiv.style.backgroundImage = `url('${bgImages[currentBgIndex]}')`;
+    bgDiv.style.opacity = 0.08;
+    setInterval(changeBackground, 50000);
+
+    // شاشة التحميل (تحديث: تم استدعاء دالة updateVisitCounter هنا)
+    window.addEventListener('load', () => {
+      setTimeout(() => {
+        const intro = document.getElementById('intro-screen');
+        intro.style.opacity = '0';
+        setTimeout(() => intro.style.display = 'none', 2000);
+      }, 2000);
+      
+      // بمجرد تحميل الصفحة، يتم تحديث عداد الزيارات
+      updateVisitCounter();
+    });
+  </script>
+</body>
+</html>
